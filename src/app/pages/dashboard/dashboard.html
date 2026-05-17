@@ -1,0 +1,68 @@
+<div class="dashboard-container">
+  <nav class="navbar">
+    <div class="navbar-brand">
+      <span class="dental-icon">🦷</span>
+      <span>Consultorio Dental</span>
+    </div>
+    <div class="navbar-links">
+      <span class="nav-user">👤 {{ username() }} &nbsp;·&nbsp; <em>{{ tipoUsuario() }}</em></span>
+      <button class="btn-logout" (click)="logout()">Cerrar Sesión</button>
+    </div>
+  </nav>
+
+  <div class="dashboard-content">
+    <h2>Bienvenido, {{ username() }}</h2>
+    <p class="dashboard-subtitle">Panel de control — {{ tipoUsuario() }}</p>
+
+    <div class="cards-grid">
+
+      <!-- Citas Médicas: visible para todos -->
+      <div class="card" routerLink="/appointments">
+        <div class="card-icon">📅</div>
+        <h3>Citas Médicas</h3>
+        @if (isDoctor()) {
+          <p>Gestiona, agenda y administra citas de los pacientes.</p>
+          <span class="badge badge--full">Acceso completo</span>
+        } @else {
+          <p>Consulta tus citas médicas agendadas.</p>
+          <span class="badge badge--read">Solo lectura</span>
+        }
+        <button class="btn-primary">Ver Citas</button>
+      </div>
+
+      <!-- Pacientes: solo Doctor / Administrador -->
+      @if (isDoctor()) {
+        <div class="card">
+          <div class="card-icon">👥</div>
+          <h3>Pacientes</h3>
+          <p>Consulta y gestiona el historial de pacientes registrados.</p>
+          <span class="badge badge--full">Acceso completo</span>
+          <button class="btn-primary" disabled>Próximamente</button>
+        </div>
+      }
+
+      <!-- Servicios: solo Doctor / Administrador -->
+      @if (isDoctor()) {
+        <div class="card" routerLink="/services">
+          <div class="card-icon">🦷</div>
+          <h3>Servicios</h3>
+          <p>Administra el catálogo de actividades y costos del consultorio.</p>
+          <span class="badge badge--full">Acceso completo</span>
+          <button class="btn-primary">Ver Servicios</button>
+        </div>
+      }
+
+      <!-- Reportes: solo Doctor / Administrador -->
+      @if (isDoctor()) {
+        <div class="card">
+          <div class="card-icon">📊</div>
+          <h3>Reportes</h3>
+          <p>Visualiza estadísticas y reportes del consultorio.</p>
+          <span class="badge badge--full">Acceso completo</span>
+          <button class="btn-primary" disabled>Próximamente</button>
+        </div>
+      }
+
+    </div>
+  </div>
+</div>

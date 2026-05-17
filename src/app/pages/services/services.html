@@ -1,0 +1,124 @@
+<div class="dashboard-container">
+  <nav class="navbar">
+    <div class="navbar-brand">
+      <span class="dental-icon">🦷</span>
+      <span>Consultorio Dental</span>
+    </div>
+    <div class="navbar-links">
+      <a routerLink="/dashboard" class="nav-link">🏠 Inicio</a>
+      <button class="btn-logout" routerLink="/login">Cerrar Sesión</button>
+    </div>
+  </nav>
+
+  <div class="dashboard-content">
+    <div class="page-header">
+      <div>
+        <h2>🦷 Servicios del Consultorio</h2>
+        @if (total() > 0) {
+          <span class="badge badge--full" style="display:inline-block;margin-top:4px">
+            {{ total() }} servicio(s)
+          </span>
+        }
+      </div>
+      <button class="btn-primary" (click)="toggleForm()">
+        {{ showForm() ? '✕ Cancelar' : '+ Nuevo Servicio' }}
+      </button>
+    </div>
+
+    <!-- Toasts -->
+    @if (errorMsg()) {
+      <div class="toast toast--error" role="alert">
+        <div class="toast__icon">⚠️</div>
+        <div class="toast__body"><strong>{{ errorMsg() }}</strong></div>
+        <button class="toast__close" (click)="errorMsg.set('')">✕</button>
+      </div>
+    }
+    @if (successMsg()) {
+      <div class="toast toast--success" role="status">
+        <div class="toast__icon">✅</div>
+        <div class="toast__body"><strong>{{ successMsg() }}</strong></div>
+        <button class="toast__close" (click)="successMsg.set('')">✕</button>
+      </div>
+    }
+
+    <!-- Formulario nuevo servicio -->
+    @if (showForm()) {
+      <div class="form-card">
+        <h3>➕ Registrar Nuevo Servicio</h3>
+        <form [formGroup]="form" (ngSubmit)="onSubmit()">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="actividad">Nombre de la Actividad</label>
+              <input id="actividad" type="text" formControlName="actividad"
+                placeholder="Ej: Limpieza Dental"
+                [class.is-invalid]="form.get('actividad')?.invalid && form.get('actividad')?.touched" />
+              @if (form.get('actividad')?.invalid && form.get('actividad')?.touched) {
+                <span class="error-text">Mínimo 3 caracteres.</span>
+              }
+            </div>
+            <div class="form-group">
+              <label for="costo">Costo ($)</label>
+              <input id="costo" type="number" step="0.01" min="0.01" formControlName="costo"
+                placeholder="Ej: 500.00"
+                [class.is-invalid]="form.get('costo')?.invalid && form.get('costo')?.touched" />
+              @if (form.get('costo')?.invalid && form.get('costo')?.touched) {
+                <span class="error-text">Ingresa un costo válido mayor a 0.</span>
+              }
+            </div>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn-secondary" (click)="toggleForm()">Cancelar</button>
+            <button type="submit" class="btn-primary" [disabled]="saving() || form.invalid">
+              @if (saving()) {
+                <span class="btn-spinner"><span class="spinner"></span> Guardando...</span>
+              } @else {
+                Registrar Servicio
+              }
+            </button>
+          </div>
+        </form>
+      </div>
+    }
+
+    <!-- Tabla de servicios -->
+    <div class="table-container">
+      @if (loading()) {
+        <div class="loading-text">⏳ Cargando servicios...</div>
+      } @else if (precios().length > 0) {
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Actividad</th>
+              <th>Costo</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (p of precios(); track p.idPrecio) {
+              <tr>
+                <td><strong>{{ p.idPrecio }}</strong></td>
+                <td>{{ p.actividad }}</td>
+                <td>$ {{ p.costo }}</td>
+                <td class="actions-cell">
+                  <button class="btn-delete"
+                    (click)="deleteServicio(p.idPrecio, p.actividad)"
+                    [disabled]="deleting() === p.idPrecio"
+                    title="Eliminar servicio">
+                    @if (deleting() === p.idPrecio) {
+                      <span class="spinner" style="width:12px;height:12px;border-width:2px"></span>
+                    } @else {
+                      🗑️
+                    }
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      } @else {
+        <div class="empty-state">📭 No hay servicios registrados.</div>
+      }
+    </div>
+  </div>
+</div>

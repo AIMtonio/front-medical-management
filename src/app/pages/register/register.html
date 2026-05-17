@@ -1,0 +1,118 @@
+<div class="auth-container">
+  <div class="auth-card">
+    <div class="auth-header">
+      <span class="dental-icon">🦷</span>
+      <h1>Consultorio Dental</h1>
+      <p>Crear nueva cuenta</p>
+    </div>
+
+    <!-- Toast de error animado -->
+    @if (errorMessages().length > 0 && showAlert()) {
+      <div class="toast toast--error" role="alert">
+        <div class="toast__icon">⚠️</div>
+        <div class="toast__body">
+          <strong>No se pudo completar el registro</strong>
+          <ul class="toast__list">
+            @for (msg of errorMessages(); track msg) {
+              <li>{{ msg }}</li>
+            }
+          </ul>
+        </div>
+        <button class="toast__close" (click)="dismissAlert()" aria-label="Cerrar">✕</button>
+      </div>
+    }
+
+    <!-- Toast de éxito animado -->
+    @if (successMsg() && showAlert()) {
+      <div class="toast toast--success" role="status">
+        <div class="toast__icon">✅</div>
+        <div class="toast__body">
+          <strong>{{ successMsg() }}</strong>
+        </div>
+      </div>
+    }
+
+    <form [formGroup]="registerForm" (ngSubmit)="onSubmit()">
+      <div class="form-group">
+        <label for="username">Usuario</label>
+        <input
+          id="username"
+          type="text"
+          formControlName="username"
+          placeholder="Ej: jperez"
+          [class.is-invalid]="registerForm.get('username')?.invalid && registerForm.get('username')?.touched"
+        />
+        @if (registerForm.get('username')?.invalid && registerForm.get('username')?.touched) {
+          <span class="error-text">Mínimo 3 caracteres.</span>
+        }
+      </div>
+
+      <div class="form-group">
+        <label for="passwordHash">Contraseña</label>
+        <input
+          id="passwordHash"
+          type="password"
+          formControlName="passwordHash"
+          placeholder="Mínimo 6 caracteres, una mayúscula y un número"
+          [class.is-invalid]="registerForm.get('passwordHash')?.invalid && registerForm.get('passwordHash')?.touched"
+        />
+        @if (registerForm.get('passwordHash')?.invalid && registerForm.get('passwordHash')?.touched) {
+          <span class="error-text">Mínimo 6 caracteres.</span>
+        }
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="nombre">Nombre</label>
+          <input
+            id="nombre"
+            type="text"
+            formControlName="nombre"
+            placeholder="Ej: Juan"
+            [class.is-invalid]="registerForm.get('nombre')?.invalid && registerForm.get('nombre')?.touched"
+          />
+          @if (registerForm.get('nombre')?.invalid && registerForm.get('nombre')?.touched) {
+            <span class="error-text">El nombre es requerido.</span>
+          }
+        </div>
+
+        <div class="form-group">
+          <label for="apellidos">Apellidos</label>
+          <input
+            id="apellidos"
+            type="text"
+            formControlName="apellidos"
+            placeholder="Ej: Pérez García"
+            [class.is-invalid]="registerForm.get('apellidos')?.invalid && registerForm.get('apellidos')?.touched"
+          />
+          @if (registerForm.get('apellidos')?.invalid && registerForm.get('apellidos')?.touched) {
+            <span class="error-text">Los apellidos son requeridos.</span>
+          }
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="idTipoUsuario">Tipo de Usuario</label>
+        <select id="idTipoUsuario" formControlName="idTipoUsuario">
+          <option [value]="1">Paciente</option>
+          <option [value]="2">Dentista</option>
+          <option [value]="3">Administrador</option>
+        </select>
+      </div>
+
+      <input type="hidden" formControlName="usuarioAlta" />
+
+      <button type="submit" class="btn-primary" [disabled]="loading() || registerForm.invalid">
+        @if (loading()) {
+          <span class="btn-spinner"><span class="spinner"></span> Registrando...</span>
+        } @else {
+          <span>Crear Cuenta</span>
+        }
+      </button>
+    </form>
+
+    <p class="auth-footer">
+      ¿Ya tienes cuenta? <a routerLink="/login">Inicia sesión</a>
+    </p>
+  </div>
+</div>

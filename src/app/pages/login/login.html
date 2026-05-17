@@ -1,0 +1,61 @@
+<div class="auth-container">
+  <div class="auth-card">
+    <div class="auth-header">
+      <span class="dental-icon">🦷</span>
+      <h1>Consultorio Dental</h1>
+      <p>Inicia sesión en tu cuenta</p>
+    </div>
+
+    @if (errorMsg() && showAlert()) {
+      <div class="toast toast--error" role="alert">
+        <div class="toast__icon">⚠️</div>
+        <div class="toast__body">
+          <strong>{{ errorMsg() }}</strong>
+        </div>
+        <button class="toast__close" (click)="dismissAlert()" aria-label="Cerrar">✕</button>
+      </div>
+    }
+
+    <form [formGroup]="loginForm" (ngSubmit)="onSubmit()">
+      <div class="form-group">
+        <label for="username">Usuario</label>
+        <input
+          id="username"
+          type="text"
+          formControlName="username"
+          placeholder="Ingresa tu usuario"
+          [class.is-invalid]="loginForm.get('username')?.invalid && loginForm.get('username')?.touched"
+        />
+        @if (loginForm.get('username')?.invalid && loginForm.get('username')?.touched) {
+          <span class="error-text">El usuario es requerido.</span>
+        }
+      </div>
+
+      <div class="form-group">
+        <label for="password">Contraseña</label>
+        <input
+          id="password"
+          type="password"
+          formControlName="password"
+          placeholder="Ingresa tu contraseña"
+          [class.is-invalid]="loginForm.get('password')?.invalid && loginForm.get('password')?.touched"
+        />
+        @if (loginForm.get('password')?.invalid && loginForm.get('password')?.touched) {
+          <span class="error-text">La contraseña debe tener al menos 6 caracteres.</span>
+        }
+      </div>
+
+      <button type="submit" class="btn-primary" [disabled]="loading() || loginForm.invalid">
+        @if (loading()) {
+          <span class="btn-spinner"><span class="spinner"></span> Iniciando sesión...</span>
+        } @else {
+          <span>Iniciar Sesión</span>
+        }
+      </button>
+    </form>
+
+    <p class="auth-footer">
+      ¿No tienes cuenta? <a routerLink="/register">Regístrate aquí</a>
+    </p>
+  </div>
+</div>

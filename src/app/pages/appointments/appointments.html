@@ -1,0 +1,222 @@
+<div class="dashboard-container">
+  <nav class="navbar">
+    <div class="navbar-brand">
+      <span class="dental-icon">🦷</span>
+      <span>Consultorio Dental</span>
+    </div>
+    <div class="navbar-links">
+      <a routerLink="/dashboard" class="nav-link">🏠 Inicio</a>
+      <button class="btn-logout" routerLink="/login">Cerrar Sesión</button>
+    </div>
+  </nav>
+
+  <div class="dashboard-content">
+    <div class="page-header">
+      <div>
+        <h2>📅 Citas Médicas</h2>
+        @if (!canWrite()) {
+          <span class="badge badge--read" style="display:inline-block;margin-top:4px">Solo lectura — Paciente</span>
+        }
+      </div>
+      <div style="display:flex;align-items:center;gap:1rem">
+        @if (totalCitas() > 0) {
+          <span class="badge badge--full">{{ totalCitas() }} cita(s)</span>
+        }
+        @if (canWrite()) {
+          <button class="btn-primary" (click)="openNewForm()" [disabled]="loadingCatalogos()">
+            @if (loadingCatalogos()) {
+              <span class="btn-spinner"><span class="spinner"></span> Cargando...</span>
+            } @else {
+              + Nueva Cita
+            }
+          </button>
+        }
+      </div>
+    </div>
+
+    <!-- Toasts -->
+    @if (errorMsg()) {
+      <div class="toast toast--error" role="alert">
+        <div class="toast__icon">⚠️</div>
+        <div class="toast__body"><strong>{{ errorMsg() }}</strong></div>
+      </div>
+    }
+    @if (cancelMsg()) {
+      <div class="toast toast--cancel" role="status">
+        <div class="toast__icon">🚫</div>
+        <div class="toast__body"><strong>{{ cancelMsg() }}</strong></div>
+        <button class="toast__close" (click)="cancelMsg.set('')">✕</button>
+      </div>
+    }
+    @if (successMsg()) {
+      <div class="toast toast--success" role="status">
+        <div class="toast__icon">✅</div>
+        <div class="toast__body"><strong>{{ successMsg() }}</strong></div>
+      </div>
+    }
+
+    <!-- Modal: Nueva Cita -->
+    @if (formMode() === 'new' && canWrite()) {
+      <div class="modal-backdrop">
+        <div class="modal-card">
+          <div class="modal-header">
+            <h3>📋 Registrar Nueva Cita</h3>
+            <button class="toast__close" (click)="closeForm()">✕</button>
+          </div>
+          <form [formGroup]="newForm" (ngSubmit)="onSubmitNew()">
+
+            <div class="form-group">
+              <label for="idPaciente">Paciente</label>
+              <select id="idPaciente" formControlName="idPaciente"
+                [class.is-invalid]="newForm.get('idPaciente')?.invalid && newForm.get('idPaciente')?.touched">
+                <option value="">-- Selecciona un paciente --</option>
+                @for (p of pacientes(); track p.idUsuario) {
+                  <option [value]="p.idUsuario">{{ p.nombre }}</option>
+                }
+              </select>
+              @if (newForm.get('idPaciente')?.invalid && newForm.get('idPaciente')?.touched) {
+                <span class="error-text">Selecciona un paciente.</span>
+              }
+            </div>
+
+            <div class="form-group">
+              <label for="idDoctor">Doctor</label>
+              <select id="idDoctor" formControlName="idDoctor"
+                [class.is-invalid]="newForm.get('idDoctor')?.invalid && newForm.get('idDoctor')?.touched">
+                <option value="">-- Selecciona un doctor --</option>
+                @for (d of doctores(); track d.idUsuario) {
+                  <option [value]="d.idUsuario">{{ d.nombre }}</option>
+                }
+              </select>
+              @if (newForm.get('idDoctor')?.invalid && newForm.get('idDoctor')?.touched) {
+                <span class="error-text">Selecciona un doctor.</span>
+              }
+            </div>
+
+            <div class="form-group">
+              <label for="idPrecio">Actividad</label>
+              <select id="idPrecio" formControlName="idPrecio"
+                (change)="onPrecioChange($event)"
+                [class.is-invalid]="newForm.get('idPrecio')?.invalid && newForm.get('idPrecio')?.touched">
+                <option value="">-- Selecciona una actividad --</option>
+                @for (p of precios(); track p.idPrecio) {
+                  <option [value]="p.idPrecio">{{ p.actividad }}</option>
+                }
+              </select>
+              @if (newForm.get('idPrecio')?.invalid && newForm.get('idPrecio')?.touched) {
+                <span class="error-text">Selecciona una actividad.</span>
+              }
+            </div>
+
+            <div class="form-group">
+              <label for="costo">Costo</label>
+              <input id="costo" type="text" formControlName="costo"
+                [value]="costoSeleccionado()"
+                placeholder="Se asigna al seleccionar la actividad"
+                class="input-readonly" readonly />
+            </div>
+
+            <div class="form-group">
+              <label for="fechaHoraNueva">Fecha y Hora</label>
+              <input id="fechaHoraNueva" type="datetime-local" formControlName="fechaHora"
+                [class.is-invalid]="newForm.get('fechaHora')?.invalid && newForm.get('fechaHora')?.touched" />
+              @if (newForm.get('fechaHora')?.invalid && newForm.get('fechaHora')?.touched) {
+                <span class="error-text">La fecha y hora son requeridas.</span>
+              }
+            </div>
+
+            <div class="form-actions">
+              <button type="button" class="btn-secondary" (click)="closeForm()">Cancelar</button>
+              <button type="submit" class="btn-primary" [disabled]="saving() || newForm.invalid">
+                @if (saving()) {
+                  <span class="btn-spinner"><span class="spinner"></span> Registrando...</span>
+                } @else {
+                  Registrar Cita
+                }
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    }
+
+    <!-- Modal: Editar Cita -->
+    @if (formMode() === 'edit' && canWrite()) {
+      <div class="modal-backdrop">
+        <div class="modal-card">
+          <div class="modal-header">
+            <h3>✏️ Editar Cita #{{ editingCita()!.idCita }}</h3>
+            <button class="toast__close" (click)="closeForm()">✕</button>
+          </div>
+          <form [formGroup]="editForm" (ngSubmit)="onSubmitEdit()">
+            <div class="form-group">
+              <label>Fecha y Hora</label>
+              <input type="datetime-local" formControlName="fechaHora"
+                [class.is-invalid]="editForm.get('fechaHora')?.invalid && editForm.get('fechaHora')?.touched" />
+            </div>
+            <div class="form-actions">
+              <button type="button" class="btn-secondary" (click)="closeForm()">Cancelar</button>
+              <button type="submit" class="btn-primary" [disabled]="saving() || editForm.invalid">
+                @if (saving()) {
+                  <span class="btn-spinner"><span class="spinner"></span> Guardando...</span>
+                } @else {
+                  Guardar Cambios
+                }
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    }
+
+    <!-- Tabla -->
+    <div class="table-container">
+      @if (loading()) {
+        <div class="loading-text">⏳ Cargando citas...</div>
+      } @else if (citas().length > 0) {
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Paciente</th>
+              <th>Doctor</th>
+              <th>Actividad</th>
+              <th>Costo</th>
+              <th>Fecha y Hora</th>
+              <th>Estado</th>
+              @if (canWrite()) { <th>Acciones</th> }
+            </tr>
+          </thead>
+          <tbody>
+            @for (cita of citas(); track cita.idCita) {
+              <tr [class.row--inactive]="!cita.activo">
+                <td><strong>{{ cita.idCita }}</strong></td>
+                <td>{{ cita.paciente }}</td>
+                <td>{{ cita.doctor }}</td>
+                <td>{{ cita.actividad }}</td>
+                <td>$ {{ cita.costo }}</td>
+                <td>{{ cita.fechaHora | date:'dd/MM/yyyy HH:mm' }}</td>
+                <td>
+                  @if (cita.activo) {
+                    <span class="badge badge--full">Activa</span>
+                  } @else {
+                    <span class="badge badge--read">Inactiva</span>
+                  }
+                </td>
+                @if (canWrite()) {
+                  <td class="actions-cell">
+                    <button class="btn-edit" (click)="openEdit(cita)" title="Editar">✏️</button>
+                    <button class="btn-delete" (click)="cancelCita(cita)" title="Cancelar cita"
+                      [disabled]="canceling() || !cita.activo">🚫</button>
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      } @else {
+        <div class="empty-state">📭 No hay citas registradas.</div>
+      }
+    </div>
+  </div>
+</div>
